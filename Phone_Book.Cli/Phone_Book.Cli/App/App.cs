@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using Phone_Book.Cli.App.Services;
 using System.Text.RegularExpressions;
 using Phone_Book.Cli.App.Utils;
+using System.ComponentModel.DataAnnotations;
 
 namespace Phone_Book.Cli.App
 {
@@ -49,7 +50,7 @@ namespace Phone_Book.Cli.App
                     case 1:
                         if (authenticated == false)
                         {
-                            await RegisterUser(_client, input);
+                            await LoginUser(_client, input);
                         }
                         else
                         {
@@ -162,8 +163,10 @@ namespace Phone_Book.Cli.App
                 Password = password
             };
 
+            // Send request to the API endpoint for user registration
             var response = await _client.PostAsJsonAsync("api/v1/user/register", registerRequest);
 
+            // Check if the request and response succeeded
             if (response.IsSuccessStatusCode)
             {
                 Console.WriteLine("\nRegistration successful!\n\nStatus: OK");
@@ -171,6 +174,57 @@ namespace Phone_Book.Cli.App
             else
             {
                 Console.WriteLine($"\nRegistration failed. Status: {response.StatusCode}");
+            }
+        }
+
+        private async Task LoginUser(HttpClient _client, InputHelper input)
+        {
+            Console.WriteLine("\nType Register if you do not have an account or leave it empty if you are logging in.\n");
+
+            Console.Write("\nEnter: ");
+            string option = Console.ReadLine() ?? "";
+
+            if (option == "Register")
+            {
+                await RegisterUser(_client, input);
+            }
+            else if (option == "")
+            {
+                Console.WriteLine(
+                    "\n===========================" +
+                    "\nLogin" +
+                    "\n==========================="
+                );
+
+                Console.Write("\nPlease enter your username or email: ");
+                string usernameOrEmail = Console.ReadLine() ?? "";
+
+                Console.Write("\nPlease enter your password: ");
+                string password = Console.ReadLine() ?? "";
+
+                LoginRequest loginRequest = new LoginRequest 
+                {
+                    UsernameOrEmail = usernameOrEmail,
+                    Password = password
+                };
+
+                // Send request to the API endpoint for user registration
+                var response = await _client.PostAsJsonAsync("api/v1/user/login", loginRequest);
+
+                // Check if the request and response succeeded
+                if (response.IsSuccessStatusCode)
+                {
+                    //User getUser = new User(loginRequest);
+                    Console.WriteLine("\nRegistration successful!\n\nStatus: OK");
+                }
+                else
+                {
+                    Console.WriteLine($"\nRegistration failed. Status: {response.StatusCode}");
+                }
+            }
+            else
+            {
+                Console.WriteLine("\nEnter 'Register' to create an account or leave the option blank to login.");
             }
         }
     }
