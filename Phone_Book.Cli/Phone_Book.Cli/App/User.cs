@@ -1,5 +1,4 @@
-﻿using Phone_Book.Cli.App.Services;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -7,21 +6,15 @@ namespace Phone_Book.Cli.App
 {
     public class User
     {
-        private LoginRequest loginRequest;
+        public int Id { get; set; }
+        public string Username { get; set; }
+        public string Email { get; set; }
 
-        User(LoginRequest loginReq) 
+        public User(int id, string username, string email)
         {
-            this.loginRequest = loginReq;
-        }
-
-        public string getUsername()
-        {
-            return this.loginRequest.UsernameOrEmail;
-        }
-
-        public string getEmail()
-        {
-            return "";
+            Id = id;
+            Username = username;
+            Email = email;
         }
     }
 }

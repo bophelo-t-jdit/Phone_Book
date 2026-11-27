@@ -13,27 +13,38 @@ namespace Phone_Book.Cli.App
     {
         public async Task Start()
         {
-            var _client = new HttpClient 
+            var _client = new HttpClient
             {
                 BaseAddress = new Uri("https://localhost:7056/")
             };
 
             InputHelper input = new InputHelper();
+            User user = new User(0, "", "");
 
             bool authenticated = false;
+            string option = "";
+
+            ///
+            /// <summary>
+            /// Bug: Why is the data empty?
+            /// Why are the user details not being populated after login?
+            /// Why is the user.Id, user.Username, and user.Email not being set after login?
+            /// </summary>
+            ///
 
             Console.WriteLine(
                 "\n===========================" +
                 "\nPhone Book CLI Application!" +
-                "\n==========================="
+                "\n===========================" +
+                "\nHello " + user.Username
              );
 
             Console.Write(
-                "\n1. Register/Login\n2. View Contacts\n3. Add Contact" + 
+                "\n1. Register/Login\n2. View Contacts\n3. Add Contact" +
                 "\n4. Update Contact\n5. Delete Contact\n0. Exit\nPlease select an option: "
              );
 
-            string option = Console.ReadLine() ?? "";
+            option = Console.ReadLine() ?? "";
 
             if (option == null || option == "")
             {
@@ -50,7 +61,7 @@ namespace Phone_Book.Cli.App
                     case 1:
                         if (authenticated == false)
                         {
-                            await LoginUser(_client, input);
+                            await LoginUser(_client, input, user);
                         }
                         else
                         {
@@ -109,7 +120,7 @@ namespace Phone_Book.Cli.App
             {
                 Console.WriteLine("\nEmail must be a valid email address.");
                 return;
-            } 
+            }
             else if (!emailProviders.Exists(provider => email.EndsWith("@" + provider)))
             {
                 Console.WriteLine("\nEmail must be from a valid provider (gmail.com, yahoo.com, outlook.com, hotmail.com).");
@@ -177,7 +188,7 @@ namespace Phone_Book.Cli.App
             }
         }
 
-        private async Task LoginUser(HttpClient _client, InputHelper input)
+        private async Task LoginUser(HttpClient _client, InputHelper input, User user)
         {
             Console.WriteLine("\nType Register if you do not have an account or leave it empty if you are logging in.\n");
 
@@ -202,7 +213,7 @@ namespace Phone_Book.Cli.App
                 Console.Write("\nPlease enter your password: ");
                 string password = Console.ReadLine() ?? "";
 
-                LoginRequest loginRequest = new LoginRequest 
+                LoginRequest loginRequest = new LoginRequest
                 {
                     UsernameOrEmail = usernameOrEmail,
                     Password = password
@@ -214,8 +225,26 @@ namespace Phone_Book.Cli.App
                 // Check if the request and response succeeded
                 if (response.IsSuccessStatusCode)
                 {
-                    //User getUser = new User(loginRequest);
-                    Console.WriteLine("\nRegistration successful!\n\nStatus: OK");
+                    // Create response object to hold the login credentials
+                    var userCredentials = await response.Content.ReadFromJsonAsync<LoginCredentials>();
+
+                    // Access the data from the response object
+                    int? userId = userCredentials?.UserId;
+                    string? username = userCredentials?.Username;
+                    string? email = userCredentials?.Email;
+
+                    if (userId != null && username != null && email != null)
+                    {
+                        user.Id = Convert.ToInt32(userId);
+                        user.Username = username;
+                        user.Email = email;
+                    }
+                    else
+                    {
+                        Console.WriteLine("\nYour details are empty, something went wrong!");
+                    }
+
+                    Console.WriteLine($"\nLogin successful!\n\nWelcome, {userId}: {username} - {email}\nStatus: OK");
                 }
                 else
                 {

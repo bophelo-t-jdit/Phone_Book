@@ -102,6 +102,17 @@ namespace Phone_Book.API.Controllers
 
                     var passwordExists = BCrypt.Net.BCrypt.Verify(password, fetchHashedPassword);
 
+                    // Fetch user's username and id
+                    var fetchUsername = await _context.Users
+                        .Where(u => u.Email == usernameOrEmail)
+                        .Select(u => u.Username)
+                        .FirstOrDefaultAsync();
+
+                    var fetchId = await _context.Users
+                        .Where(u => u.Email == usernameOrEmail)
+                        .Select(u => u.UserId)
+                        .FirstOrDefaultAsync();
+
                     if (emailExists == null)
                     {
                         return NotFound(new { Message = $"Email: {usernameOrEmail} does not exist or is not found" });
@@ -112,20 +123,37 @@ namespace Phone_Book.API.Controllers
                     }
                     else
                     {
-                        return Ok(new { Message = "Credentials exist!" });
+                        return Ok(new
+                        {
+                            UserId = fetchId,
+                            Email = usernameOrEmail,
+                            Username = fetchUsername,
+                            Message = $"Credentials exist!\n Welcome {usernameOrEmail}!"
+                        });
                     }
                 }
                 else
                 {
                     // Fetch hashed password
                     var fetchHashedPassword = await _context.Users
-                        .Where(u => u.Username == usernameOrEmail.ToLower())
+                        .Where(u => u.Username == usernameOrEmail)
                         .Select(u => u.PasswordHash)
                         .FirstOrDefaultAsync();
 
                     var userExists = GetUserForLogin(usernameOrEmail);
 
                     var passwordExists = BCrypt.Net.BCrypt.Verify(password, fetchHashedPassword);
+
+                    // Fetch user's email and id
+                    var fetchEmail = await _context.Users
+                        .Where(u => u.Username == usernameOrEmail)
+                        .Select(u => u.Email)
+                        .FirstOrDefaultAsync();
+
+                    var fetchId = await _context.Users
+                        .Where(u => u.Username == usernameOrEmail)
+                        .Select(u => u.UserId)
+                        .FirstOrDefaultAsync();
 
                     if (userExists == null)
                     {
@@ -137,7 +165,8 @@ namespace Phone_Book.API.Controllers
                     }
                     else
                     {
-                        return Ok(new { Message = $"Credentials exist!\n Welcome {usernameOrEmail}!" });
+                        return Ok(new { UserId = fetchId, Username = usernameOrEmail, Email = fetchEmail, 
+                            Message = $"Credentials exist!\n Welcome {usernameOrEmail}!" });
                     }
 
                 }
