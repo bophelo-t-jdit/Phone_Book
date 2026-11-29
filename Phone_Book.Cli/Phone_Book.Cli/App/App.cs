@@ -11,17 +11,18 @@ namespace Phone_Book.Cli.App
 {
     internal class App
     {
+        private User _user;
+        private bool _authenticated = false;
+        private HttpClient _client;
         public async Task Start()
         {
-            var _client = new HttpClient
+            _client = new HttpClient
             {
                 BaseAddress = new Uri("https://localhost:7056/")
             };
 
             InputHelper input = new InputHelper();
-            User user = new User(0, "", "");
-
-            bool authenticated = false;
+            _user = new User(0, "", "");
             string option = "";
 
             ///
@@ -36,7 +37,7 @@ namespace Phone_Book.Cli.App
                 "\n===========================" +
                 "\nPhone Book CLI Application!" +
                 "\n===========================" +
-                "\nHello " + user.Username
+                "\nHello " + _user.Username
              );
 
             Console.Write(
@@ -59,9 +60,9 @@ namespace Phone_Book.Cli.App
                 switch (getOption)
                 {
                     case 1:
-                        if (authenticated == false)
+                        if (_authenticated == false)
                         {
-                            await LoginUser(_client, input, user);
+                            await LoginUser(_client, input);
                         }
                         else
                         {
@@ -188,7 +189,7 @@ namespace Phone_Book.Cli.App
             }
         }
 
-        private async Task LoginUser(HttpClient _client, InputHelper input, User user)
+        private async Task LoginUser(HttpClient _client, InputHelper input)
         {
             Console.WriteLine("\nType Register if you do not have an account or leave it empty if you are logging in.\n");
 
@@ -235,9 +236,10 @@ namespace Phone_Book.Cli.App
 
                     if (userId != null && username != null && email != null)
                     {
-                        user.Id = Convert.ToInt32(userId);
-                        user.Username = username;
-                        user.Email = email;
+                        _user.Id = Convert.ToInt32(userId);
+                        _user.Username = username;
+                        _user.Email = email;
+                        //_authenticated = true;
                     }
                     else
                     {
