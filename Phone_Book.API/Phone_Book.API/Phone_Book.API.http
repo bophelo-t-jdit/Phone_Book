@@ -12,3 +12,15 @@ Content-Type: application/json
     "Email": "johndoe@gmail.com",
     "Password": "john@nth@nd03"
 }
+
+###
+# @name Login User
+POST {{Phone_Book.API_HostAddress}}/api/v1/user/login
+Content-Type: application/json
+{
+    "Username": "John Doe",
+    "Email": "johndoe@gmail.com",
+    "Password": "john@nth@nd03"
+}
+
+

@@ -28,6 +28,6 @@ namespace Phone_Book.API.Models
         public int OwnerId { get; set; }
 
         [ForeignKey(nameof(OwnerId))]
-        public User Owner { get; set; } = null;
+        public User? Owner { get; set; }
     }
 }
