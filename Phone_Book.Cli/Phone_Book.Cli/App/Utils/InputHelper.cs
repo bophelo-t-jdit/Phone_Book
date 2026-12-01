@@ -4,6 +4,7 @@ using System.Text;
 
 namespace Phone_Book.Cli.App.Utils
 {
+    // Hide password while typing
     internal class InputHelper
     {
         public string ReadPassword()

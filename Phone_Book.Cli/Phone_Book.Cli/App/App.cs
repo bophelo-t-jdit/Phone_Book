@@ -11,7 +11,6 @@ namespace Phone_Book.Cli.App
 {
     internal class App
     {
-        private User _user;
         private bool _authenticated = false;
         private HttpClient _client;
         public async Task Start()
@@ -22,27 +21,16 @@ namespace Phone_Book.Cli.App
             };
 
             InputHelper input = new InputHelper();
-            _user = new User(0, "", "");
             string option = "";
-
-            ///
-            /// <summary>
-            /// Bug: Why is the data empty?
-            /// Why are the user details not being populated after login?
-            /// Why is the user.Id, user.Username, and user.Email not being set after login?
-            /// </summary>
-            ///
-
+           
             Console.WriteLine(
                 "\n===========================" +
                 "\nPhone Book CLI Application!" +
-                "\n===========================" +
-                "\nHello " + _user.Username
+                "\n==========================="
              );
 
             Console.Write(
-                "\n1. Register/Login\n2. View Contacts\n3. Add Contact" +
-                "\n4. Update Contact\n5. Delete Contact\n0. Exit\nPlease select an option: "
+                "\n1. Register/Login\n0. Exit\nPlease select an option: "
              );
 
             option = Console.ReadLine() ?? "";
@@ -90,6 +78,65 @@ namespace Phone_Book.Cli.App
                 return;
             }
 
+        }
+
+        void Application(int id, string username, string email, bool _authenticated)
+        {
+            string option = "";
+
+            Console.WriteLine(
+                    "\n===========================" +
+                    "\nPhone Book CLI Application!" +
+                    "\n==========================="
+             );
+
+            if (id != null && id != 0 && username != null && email != null && _authenticated == true)
+            {
+                Console.WriteLine($"\nHello {username}\n");
+
+                Console.Write(
+                    "\n1. Logout\n2. View Contacts\n3. Add Contact" +
+                    "\n4. Update Contact\n5. Delete Contact\n0. Exit\nPlease select an option: "
+                 );
+
+                option = Console.ReadLine() ?? "";
+
+                try
+                {
+                    int appOption = Convert.ToInt32(option);
+
+                    switch (appOption)
+                    {
+                        case 1:
+                            LogoutUser(id, username, email);
+                            break;
+                        default:
+                            Console.WriteLine("\nINCORRECT OPTION!\n");
+                            break;
+                    }
+                }
+                catch (FormatException e)
+                {
+                    Console.WriteLine($"\nYour option must be a number! {e}\n");
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine($"\nSomething went wrong! {e}\n");
+                }
+            }
+            else if (username == "Guest")
+            {
+                Console.WriteLine("\nHello Guest\n");
+
+                Console.Write(
+                    "\n1. Logout\n2. View Contacts\n3. Add Contact" +
+                    "\n4. Update Contact\n5. Delete Contact\n0. Exit\nPlease select an option: "
+                 );
+            }
+            else
+            {
+                Console.WriteLine("\nUser not logged in. Returning to Start.\n");
+            }
         }
 
         private async Task RegisterUser(HttpClient _client, InputHelper input)
@@ -191,7 +238,11 @@ namespace Phone_Book.Cli.App
 
         private async Task LoginUser(HttpClient _client, InputHelper input)
         {
-            Console.WriteLine("\nType Register if you do not have an account or leave it empty if you are logging in.\n");
+            Console.WriteLine(
+                "\nYou can either" + 
+                "\nType 'Register' if you do not have an account or leave it empty if you are logging in or " + 
+                "\nType 'Guest' to use the application as a guest.\n"
+             );
 
             Console.Write("\nEnter: ");
             string option = Console.ReadLine() ?? "";
@@ -212,7 +263,7 @@ namespace Phone_Book.Cli.App
                 string usernameOrEmail = Console.ReadLine() ?? "";
 
                 Console.Write("\nPlease enter your password: ");
-                string password = Console.ReadLine() ?? "";
+                string password = input.ReadPassword() ?? "";
 
                 LoginRequest loginRequest = new LoginRequest
                 {
@@ -236,27 +287,48 @@ namespace Phone_Book.Cli.App
 
                     if (userId != null && username != null && email != null)
                     {
-                        _user.Id = Convert.ToInt32(userId);
-                        _user.Username = username;
-                        _user.Email = email;
-                        //_authenticated = true;
+                        _authenticated = true;
                     }
                     else
                     {
                         Console.WriteLine("\nYour details are empty, something went wrong!");
                     }
 
+                    // Data is accessed
                     Console.WriteLine($"\nLogin successful!\n\nWelcome, {userId}: {username} - {email}\nStatus: OK");
+
+                    if (_authenticated == true)
+                    {
+                        // This function is the last hope to display Hello User and not Hello Guest
+                        Application(Convert.ToInt32(userId), username, email, _authenticated);
+                    }
                 }
                 else
                 {
                     Console.WriteLine($"\nRegistration failed. Status: {response.StatusCode}");
                 }
             }
+            else if (option == "Guest")
+            {
+                Application(0, "Guest", "", false);
+            }
             else
             {
-                Console.WriteLine("\nEnter 'Register' to create an account or leave the option blank to login.");
+                Console.WriteLine(
+                    "\nEnter 'Register' to create an account or " + 
+                    "Enter 'Guest' or leave the option blank to login."
+                 );
             }
+        }
+
+        void LogoutUser(int id, string username, string email)
+        {
+            id = 0;
+            username = "";
+            email = "";
+            _authenticated = false;
+
+            Application(id, username, email, _authenticated);
         }
     }
 }

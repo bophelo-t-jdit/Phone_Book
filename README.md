@@ -109,8 +109,8 @@ The console application communicates with the backend through HTTP requests. The
 
 ### Authentication
 
-- [ ] Create and Register a user.
-- [ ] Allow users to log in.
+- [x] Create and Register a user.
+- [x] Allow users to register and log in.
 
 ### Planned CRUD Operation
 
@@ -122,8 +122,8 @@ The console application communicates with the backend through HTTP requests. The
 
 ### Additional Features
 - [ ] Associate contacts with users through a foreign key.
-- [ ] Validate user input.
-- [ ] Handle API and database errors.
+- [x] Validate user input.
+- [x] Handle API and database errors.
 
 ## Getting Started
 
@@ -147,7 +147,7 @@ git clone https://github.com/bophelo-t-jdit/Phone_Book.git
 
 3. Restore NuGet packages and build the solution.
 
-4. Configure the database connection string in `appsettings.json` or `.env` of the backend API project.
+4. Configure the database connection string in `appsettings.json` or `.env` of the backend API project. I recommend `.env`.
 
 5. Apply database migrations to create the database schema using Entity Framework Core.
 ```
@@ -241,7 +241,67 @@ Main Solution/
 
 - How EF Core obtains a database connection.
 
-### Milestone 4: CRUD API
+### Milestone 3: Authentication API
+<b>Objective</b>: Implement the authentication endpoints.
+
+- Endpoints: `api/v1/user/register`, `api/v1/user/login`
+
+- e.g. Register request:
+  ```
+   {
+        "Username": "Cammy_Camara52",
+        "Email": "cammykillerbee@gmail.com",
+        "Password": "K!ll3rB##52"
+   }
+  ```
+
+  Register response:
+  ```
+  "response"
+  ```
+
+
+Authentication Issues and errors
+
+AI 1:
+
+I ran into an issue of display the user's username and the login process and details are not being reflected.
+
+Problem: The user cannot see Hello User and Logout after being logged in implying that the data is not fully populated or read or used on the object meaning that data used is null from the earlier declared object private User _user.
+
+Checklist
+
+- The user can login.
+
+- The frontend cli was able to send an request with its user's login details to the backend to check if the data exists.
+
+- The database recognise the user or works to check if the user exist.
+
+- The backend receives the data from the database
+
+- The backend sends it to the cli.
+
+- The cli received the data and can access it.
+
+Attempt solution
+- Create an object to receive the data == FAILED, the object cannot get the data and had null warning and errors.
+
+- Create an function that can access and receive the hopefully updated object and use it's data == FAILED, ran into an null reference exception and the object is unable to get the data.
+
+- Send the accessed data to the Application function to display Hello User == PASSED, the accessed data were used as arguments in the 'Application' function, and it displayed Hello User and 1. Logout.
+
+Working solution
+
+Send the accessed data to the Application function to display Hello User.
+
+#### What was learnt
+
+- The user makes an request to store or retrieve user's data.
+- Registering works for the user to send data for the database to store
+to be retrieved later.
+- Logging in works for the user to retrieve data that the database stored.
+
+### Milestone 4: Contacct API
 <b>Objective</b>: Implement the contact endpoints.
 
 - [Record the endpoints implemented.]
@@ -249,10 +309,6 @@ Main Solution/
 - [Document request and response examples.]
 
 - [Record errors encountered and how they were fixed.]
-
-#### What was learnt
-
-- [Add lessons here.]
 
 ### Milestone 5: Console Client
 <b>Objective</b>: Connect the console application to the API.
@@ -273,6 +329,7 @@ Record concepts and mistakes worth remembering.
 ## Dev Logs
 
 - [18 October 2026](#18/10/26)
+- [30 November 2026](#30/11/26)
 
 ---
 
@@ -304,6 +361,26 @@ Record concepts and mistakes worth remembering.
 
 <b>Result: </b>The API started successfully. Database connectivity was to be verified separately.
 
+<b>Status</b>: Completed
+
+---
+
+<b>30 November 2026</b>
+
+<b>Change</b>: Implemented basic authentication.
+
+<b>What was done</b>
+- Created the Register API
+- Created the Login API
+- Connected the backend to the CLI frontend through an HttpClient 
+(Used to make an HTTP Request).
+- After the user registered, the backend sends the data to the database.
+- After the user logged in, the backend was able to fetch the data and send it to the CLI 
+frontend to be accessed.
+- The user was able to logout, by erasing and changing the accessed details.
+
+<b>Status</b>: Completed
+
 ## Future Improvements
 
 - Potential improvements once the basic CRUD functionality is complete:
@@ -317,8 +394,6 @@ Record concepts and mistakes worth remembering.
 - Implement user authentication and authorization if needed.
 
 - Add logging and structured error responses.
-
-<b>Status</b>: In development
 
 ## Author
 
