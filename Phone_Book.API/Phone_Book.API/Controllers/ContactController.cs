@@ -21,7 +21,7 @@ namespace Phone_Book.API.Controllers
             _configuration = configuration;
         }
 
-        [HttpPost("addContact")]
+        [HttpPost("contacts")]
         public async Task<IActionResult> AddContact([FromBody] Contact contact)
         {
             try
@@ -105,8 +105,32 @@ namespace Phone_Book.API.Controllers
             }
         }
 
-        public void fetchContacts()
-        { }
+        [HttpGet("contacts/{ownerId:int}")]
+        public async Task<IActionResult> fetchContacts(int ownerId, [FromQuery] int offset = 0)
+        {
+            try
+            {
+                var contacts = await _context.Contacts
+                    .Where(c => c.OwnerId == ownerId)
+                    .OrderBy(c => c.OwnerId)
+                    .Skip(offset)
+                    .Select(c => new { c.FirstNames, c.LastNames, c.CellNumber, c.TelephoneNumber, c.EmailAddress })
+                    .ToListAsync();
+
+                /*List<string> firstNames = await _context.Contacts
+                    .Where(c => c.OwnerId == ownerId)
+                    .Select(c => c.FirstNames)
+                    .ToListAsync();*/
+
+                //return Ok(firstNames);
+                return Ok(contacts);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = $"Something went wrong with the server. {ex}" });
+            }
+        }
+
         public async Task<bool> CheckUser(int foreignKey)
         {
             try 
