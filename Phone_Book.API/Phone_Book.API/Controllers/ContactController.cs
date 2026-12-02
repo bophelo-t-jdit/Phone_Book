@@ -106,7 +106,7 @@ namespace Phone_Book.API.Controllers
         }
 
         [HttpGet("contacts/{ownerId:int}")]
-        public async Task<IActionResult> fetchContacts(int ownerId, [FromQuery] int offset = 0)
+        public async Task<IActionResult> FetchContacts(int ownerId, [FromQuery] int offset = 0)
         {
             try
             {
@@ -129,6 +129,62 @@ namespace Phone_Book.API.Controllers
             {
                 return StatusCode(500, new { Message = $"Something went wrong with the server. {ex}" });
             }
+        }
+
+        [HttpGet("contacts")]
+        public async Task<IActionResult> Search([FromQuery] int ownerId, [FromQuery] string field, [FromQuery] string? value, [FromQuery] bool isEmpty = true)
+        {
+
+            var query = _context.Contacts
+                .Where(c => c.OwnerId == ownerId);
+
+            switch (field)
+            {
+                case "firstNames":
+                    query = query.Where(c => c.FirstNames.Contains(value));
+                    break;
+                case "lastNames":
+                    query = query.Where(c => c.LastNames.Contains(value));
+                    break;
+                case "cellNumber":
+                    query = query.Where(c => c.CellNumber.Contains(value));
+                    break;
+                case "telephoneNumber":
+                    query = isEmpty
+                        ? query.Where(c => c.TelephoneNumber == null)
+                        : query.Where(c => c.TelephoneNumber == value);
+                    break;
+                case "emailAddress":
+                    query = query.Where(c => c.EmailAddress.Contains(value));
+                    break;
+                default:
+                    return BadRequest(new { Message = "\nUnknown attribute!" });
+            }
+
+            var results = await query.ToListAsync();
+            return Ok(results);
+        }
+        
+        [HttpPut("contacts/{ownerId:int}")]
+        public async Task<IActionResult> UpdateContact([FromBody] Contact contact)
+        {
+            try
+            {
+                var contactId = contact.ContactId;
+                var firstNames = contact.FirstNames;
+                var lastNames = contact.LastNames;
+                var cellphoneNumber = contact.CellNumber;
+                var telephoneNumber = contact.TelephoneNumber;
+                var contactEmail = contact.EmailAddress;
+                var ownerId = contact.OwnerId;
+
+
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = $"Something went wrong with the server. {ex}" });
+            }
+            return Ok(new { Message = "WIP" });
         }
 
         public async Task<bool> CheckUser(int foreignKey)
