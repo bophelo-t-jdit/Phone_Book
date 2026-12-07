@@ -112,7 +112,7 @@ namespace Phone_Book.API.Controllers
             {
                 var contacts = await _context.Contacts
                     .Where(c => c.OwnerId == ownerId)
-                    .OrderBy(c => c.OwnerId)
+                    .OrderBy(c => c.OwnerId) // Limit - Implement pagination later
                     .Skip(offset)
                     .Select(c => new { c.FirstNames, c.LastNames, c.CellNumber, c.TelephoneNumber, c.EmailAddress })
                     .ToListAsync();

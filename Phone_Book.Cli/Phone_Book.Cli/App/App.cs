@@ -6,12 +6,20 @@ using Phone_Book.Cli.App.Services;
 using System.Text.RegularExpressions;
 using Phone_Book.Cli.App.Utils;
 using System.ComponentModel.DataAnnotations;
+using PhoneNumbers;
 
 namespace Phone_Book.Cli.App
 {
     internal class App
     {
         private bool _authenticated = false;
+
+        private int _id = 0;
+
+        private string _username = "";
+
+        private string _email = "";
+
         private HttpClient _client;
         public async Task Start()
         {
@@ -55,6 +63,8 @@ namespace Phone_Book.Cli.App
                         else
                         {
                             Console.WriteLine("\nYou are already logged in.");
+                            // missing parameters
+                            await Application();
                         }
                         break;
                     case 0:
@@ -80,7 +90,7 @@ namespace Phone_Book.Cli.App
 
         }
 
-        void Application(int id, string username, string email, bool _authenticated)
+        async Task Application()
         {
             string option = "";
 
@@ -90,9 +100,9 @@ namespace Phone_Book.Cli.App
                     "\n==========================="
              );
 
-            if (id != null && id != 0 && username != null && email != null && _authenticated == true)
+            if (_id != null && _id != 0 && _username != null && _email != null && _authenticated == true)
             {
-                Console.WriteLine($"\nHello {username}\n");
+                Console.WriteLine($"\nHello {_username}\n");
 
                 Console.Write(
                     "\n1. Logout\n2. View Contacts\n3. Add Contact" +
@@ -108,7 +118,15 @@ namespace Phone_Book.Cli.App
                     switch (appOption)
                     {
                         case 1:
-                            LogoutUser(id, username, email);
+                            await LogoutUser();
+                            break;
+                        case 2:
+                            await ViewContacts(_client);
+                            await Application();
+                            break;
+                        case 3:
+                            await AddContact(_client);
+                            await Application();
                             break;
                         default:
                             Console.WriteLine("\nINCORRECT OPTION!\n");
@@ -124,7 +142,7 @@ namespace Phone_Book.Cli.App
                     Console.WriteLine($"\nSomething went wrong! {e}\n");
                 }
             }
-            else if (username == "Guest")
+            else if (_username == "Guest")
             {
                 Console.WriteLine("\nHello Guest\n");
 
@@ -136,6 +154,172 @@ namespace Phone_Book.Cli.App
             else
             {
                 Console.WriteLine("\nUser not logged in. Returning to Start.\n");
+            }
+        }
+
+        private async Task ViewContacts(HttpClient _client)
+        {
+            try
+            {
+                var response = await _client.GetAsync($"api/v1/contact/contacts/{_id}");
+                
+                if (response.IsSuccessStatusCode)
+                {
+                    var contacts = await response.Content.ReadFromJsonAsync<List<Contact>>();
+                    
+                    if (contacts != null && contacts.Count > 0)
+                    {
+                        Console.WriteLine("\nYour Contacts:\n");
+
+                        Console.WriteLine(
+                            "\nNo. Fullnames      CellNumber      TelNumber     Email"
+                        );
+
+                        for (int i = 0; i < contacts.Count; i++)
+                        {
+                            var contact = contacts[i];
+
+                            Console.WriteLine(
+                                $"{i + 1}   {contact.FirstNames} {contact.LastNames} " +
+                                $"   {contact.CellNumber}   {contact.TelephoneNumber} " +
+                                $"   {contact.EmailAddress}");
+                        }
+                        return;
+                    }
+                    else
+                    {
+                        Console.WriteLine("\nNo contacts found.");
+                        return;
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"\nFailed to retrieve contacts. Status: {response.StatusCode}");
+                    await Application();
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"\nAn error occurred while fetching contacts: {ex.Message}");
+            }
+        }
+
+        static string ValidNumber(string phoneNumber)
+        {
+            var util = PhoneNumberUtil.GetInstance();
+            
+            try
+            {
+                var parsePhoneNumber = util.Parse(phoneNumber, null);
+
+
+
+                return util.IsValidNumber(parsePhoneNumber)
+                    ? util.Format(parsePhoneNumber, PhoneNumberFormat.E164)
+                    : "";
+            }
+            catch (NumberParseException)
+            {
+                Console.WriteLine($"\nThe number {phoneNumber} is not valid.");
+                return "";
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"\nAn error occurred while parsing the number: {ex.Message}");
+                return "";
+            }
+        }
+
+        private async Task AddContact(HttpClient _client)
+        {
+            var util = PhoneNumberUtil.GetInstance();
+
+            try
+            { 
+                List<string> emailProviders = new List<string> { "gmail.com", "yahoo.com", "outlook.com", "hotmail.com" };
+
+                Console.Write("\nEnter the contact's first names: ");
+
+                string firstNames = Console.ReadLine() ?? "";
+
+                Console.Write("\nEnter the contact's last names (optional): ");
+
+                string? lastNames = Console.ReadLine() ?? "";
+
+                Console.Write("\nEnter the contact's cellphone number: ");
+
+                string cellphoneNumber = Console.ReadLine() ?? "";
+
+                Console.Write("\nEnter the contact's telephoneNumber (optional): ");
+
+                string? telephoneNumber = Console.ReadLine() ?? "";
+
+                Console.Write("\nEnter the contact's emailAddress (optional): ");
+
+                string? emailAddress = Console.ReadLine() ?? "";
+
+                var cellNumberParsed = ValidNumber(cellphoneNumber);
+                var telNumberParsed = ValidNumber(telephoneNumber);
+
+                if (string.IsNullOrWhiteSpace(firstNames))
+                {
+                    Console.WriteLine("\nThe contact's first names is required!");
+                    await Application();
+                }
+                else if (!cellNumberParsed.Trim().StartsWith("+"))
+                {
+                    Console.WriteLine("\nThe contact's cellphone number is required and must start with a +!");
+                    await Application();
+                }
+                // Test and ledt off here
+                else if (telephoneNumber != "" && 
+                    (!telNumberParsed.Trim().StartsWith("+") || ValidNumber(telephoneNumber) == ""))
+                {
+                    Console.WriteLine("\nThe contact's telephone number must be valid and start with a +!");
+                    await Application();
+                }
+                else if (emailAddress != "" || emailAddress != null)
+                {
+                    if (!emailAddress.Contains("@") || !emailAddress.Contains("."))
+                    {
+                        Console.WriteLine("\nContact email must be a valid email address.");
+                        await Application();
+                    }
+                    else if (!emailProviders.Exists(provider => _email.EndsWith("@" + provider)))
+                    {
+                        Console.WriteLine("\nContact email must be from a valid provider (gmail.com, yahoo.com, outlook.com, hotmail.com).");
+                        await Application();
+                    }
+                } 
+                else
+                {
+                    AddContactRequest contact = new AddContactRequest {
+                        FirstNames = firstNames,
+                        LastNames = lastNames,
+                        CellNumber = cellphoneNumber,
+                        TelephoneNumber = telephoneNumber,
+                        EmailAddress = emailAddress,
+                        OwnerId = _id
+                    };
+
+                    var response = await _client.PostAsJsonAsync("api/v1/contact/contacts", contact);
+
+                    if (response.IsSuccessStatusCode)
+                    {
+                        Console.WriteLine("\nContact details has been successfully added!\n\nStatus: OK");
+                        await Application();
+                    }
+                    else
+                    {
+                        Console.WriteLine($"Contact details could not be added successfully.\n\nStatus: {response.StatusCode}");
+                        await Application();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"\nAn error occurred while adding contacts: {ex.Message}");
+                await Application();
             }
         }
 
@@ -287,6 +471,9 @@ namespace Phone_Book.Cli.App
 
                     if (userId != null && username != null && email != null)
                     {
+                        _id = Convert.ToInt32(userId);
+                        _username = username;
+                        _email = email;
                         _authenticated = true;
                     }
                     else
@@ -295,12 +482,12 @@ namespace Phone_Book.Cli.App
                     }
 
                     // Data is accessed
-                    Console.WriteLine($"\nLogin successful!\n\nWelcome, {userId}: {username} - {email}\nStatus: OK");
+                    Console.WriteLine($"\nLogin successful!\n\nWelcome, {_id}: {_username} - {_email}\nStatus: OK");
 
                     if (_authenticated == true)
                     {
                         // This function is the last hope to display Hello User and not Hello Guest
-                        Application(Convert.ToInt32(userId), username, email, _authenticated);
+                        await Application();
                     }
                 }
                 else
@@ -310,7 +497,11 @@ namespace Phone_Book.Cli.App
             }
             else if (option == "Guest")
             {
-                Application(0, "Guest", "", false);
+                _id = 0;
+                _username = "Guest";
+                _email = "";
+                _authenticated = true;
+                await Application();
             }
             else
             {
@@ -321,14 +512,14 @@ namespace Phone_Book.Cli.App
             }
         }
 
-        void LogoutUser(int id, string username, string email)
+        private async Task LogoutUser()
         {
-            id = 0;
-            username = "";
-            email = "";
+            _id = 0;
+            _username = "";
+            _email = "";
             _authenticated = false;
 
-            Application(id, username, email, _authenticated);
+            await Application();
         }
     }
 }
