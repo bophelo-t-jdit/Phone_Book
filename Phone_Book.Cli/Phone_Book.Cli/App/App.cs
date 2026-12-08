@@ -206,36 +206,23 @@ namespace Phone_Book.Cli.App
 
         static string ValidNumber(string phoneNumber)
         {
-            var util = PhoneNumberUtil.GetInstance();
-            
-            try
+            // Remove spaces, hypens, brackets, dots, invisible characters
+            string cleaned = Regex.Replace(phoneNumber ?? "", @"[\s\-().\p{Cf}]", "");
+
+            if (!cleaned.StartsWith("+"))
             {
-                var parsePhoneNumber = util.Parse(phoneNumber, null);
-
-
-
-                return util.IsValidNumber(parsePhoneNumber)
-                    ? util.Format(parsePhoneNumber, PhoneNumberFormat.E164)
-                    : "";
-            }
-            catch (NumberParseException)
-            {
-                Console.WriteLine($"\nThe number {phoneNumber} is not valid.");
                 return "";
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"\nAn error occurred while parsing the number: {ex.Message}");
-                return "";
-            }
+
+            string digits = cleaned.Substring(1);
+
+            return Regex.IsMatch(digits, @"^[1-9][0-9]{6,14}$") ? cleaned : "";
         }
 
         private async Task AddContact(HttpClient _client)
         {
-            var util = PhoneNumberUtil.GetInstance();
-
             try
-            { 
+            {
                 List<string> emailProviders = new List<string> { "gmail.com", "yahoo.com", "outlook.com", "hotmail.com" };
 
                 Console.Write("\nEnter the contact's first names: ");
@@ -266,17 +253,18 @@ namespace Phone_Book.Cli.App
                     Console.WriteLine("\nThe contact's first names is required!");
                     await Application();
                 }
-                else if (!cellNumberParsed.Trim().StartsWith("+"))
+                else if (string.IsNullOrEmpty(cellNumberParsed))
                 {
                     Console.WriteLine("\nThe contact's cellphone number is required and must start with a +!");
                     await Application();
                 }
-                // Test and ledt off here
-                else if (telephoneNumber != "" && 
-                    (!telNumberParsed.Trim().StartsWith("+") || ValidNumber(telephoneNumber) == ""))
+                else if (telephoneNumber != "")
                 {
-                    Console.WriteLine("\nThe contact's telephone number must be valid and start with a +!");
-                    await Application();
+                    if (!telNumberParsed.Trim().StartsWith("+") || ValidNumber(telephoneNumber) == "")
+                    {
+                        Console.WriteLine("\nThe contact's telephone number must be valid and start with a +!");
+                        await Application();
+                    }
                 }
                 else if (emailAddress != "" || emailAddress != null)
                 {
@@ -290,30 +278,29 @@ namespace Phone_Book.Cli.App
                         Console.WriteLine("\nContact email must be from a valid provider (gmail.com, yahoo.com, outlook.com, hotmail.com).");
                         await Application();
                     }
-                } 
+                }
+
+                AddContactRequest contact = new AddContactRequest
+                {
+                    FirstNames = firstNames,
+                    LastNames = lastNames,
+                    CellNumber = cellphoneNumber,
+                    TelephoneNumber = telephoneNumber,
+                    EmailAddress = emailAddress,
+                    OwnerId = _id
+                };
+
+                var response = await _client.PostAsJsonAsync("api/v1/contact/contacts", contact);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    Console.WriteLine("\nContact details has been successfully added!\n\nStatus: OK");
+                    await Application();
+                }
                 else
                 {
-                    AddContactRequest contact = new AddContactRequest {
-                        FirstNames = firstNames,
-                        LastNames = lastNames,
-                        CellNumber = cellphoneNumber,
-                        TelephoneNumber = telephoneNumber,
-                        EmailAddress = emailAddress,
-                        OwnerId = _id
-                    };
-
-                    var response = await _client.PostAsJsonAsync("api/v1/contact/contacts", contact);
-
-                    if (response.IsSuccessStatusCode)
-                    {
-                        Console.WriteLine("\nContact details has been successfully added!\n\nStatus: OK");
-                        await Application();
-                    }
-                    else
-                    {
-                        Console.WriteLine($"Contact details could not be added successfully.\n\nStatus: {response.StatusCode}");
-                        await Application();
-                    }
+                    Console.WriteLine($"Contact details could not be added successfully.\n\nStatus: {response.StatusCode}");
+                    await Application();
                 }
             }
             catch (Exception ex)

@@ -50,11 +50,7 @@ namespace Phone_Book.API.Controllers
                 }
                 else
                 {
-                    // check if data was saved
-                    var fetchPhoneNumber = await _context.Contacts
-                        .Where(u => u.CellNumber == cellphoneNumber)
-                        .FirstOrDefaultAsync();
-
+                 
                     // check if the data exists
                     var fetchCellNumber = await _context.Contacts
                         .Where(u => u.CellNumber == cellphoneNumber && u.OwnerId == ownerId)
@@ -71,37 +67,43 @@ namespace Phone_Book.API.Controllers
                         .Select(u => u.EmailAddress)
                         .FirstOrDefaultAsync();
 
-                    if (fetchPhoneNumber == null)
+                    if (fetchCellNumber == cellphoneNumber && fetchEmailAddress == contactEmail ||
+                        fetchTelephoneNumber == telephoneNumber)
                     {
-                        return StatusCode(500, new { Message = "Something went wrong, data was unable to be saved."});
+                        return Conflict(new { Message = "\nThe data entered already exists." });
                     }
                     else
                     {
-                        if (fetchCellNumber == cellphoneNumber && fetchEmailAddress == contactEmail ||
-                        fetchTelephoneNumber == telephoneNumber)
+                        if (lastNames.IsNullOrEmpty())
                         {
-                            return Conflict(new { Message = "\nThe data entered already exists." });
+                            lastNames = null;
                         }
-                        else
+                        else if (telephoneNumber.IsNullOrEmpty())
                         {
-                            _context.Contacts.Add(new Contact
-                            {
-                                FirstNames = firstNames,
-                                LastNames = lastNames,
-                                CellNumber = cellphoneNumber,
-                                TelephoneNumber = telephoneNumber,
-                                EmailAddress = contactEmail,
-                                OwnerId = ownerId
-                            });
-                            await _context.SaveChangesAsync();
-                            return StatusCode(201, new { Message = "Contact has been added." });
+                            telephoneNumber = null;
                         }
+                        else if (contactEmail.IsNullOrEmpty())
+                        {
+                            contactEmail = null;
+                        }
+
+                        _context.Contacts.Add(new Contact
+                        {
+                            FirstNames = firstNames,
+                            LastNames = lastNames,
+                            CellNumber = cellphoneNumber,
+                            TelephoneNumber = telephoneNumber,
+                            EmailAddress = contactEmail,
+                            OwnerId = ownerId
+                        });
+                        await _context.SaveChangesAsync();
+                        return StatusCode(201, new { Message = "Contact has been added." });
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                return StatusCode(500, new { Message = $"Something went wrong with the server. {ex}" });
+                return StatusCode(500, new { Message = $"Something went wrong with the server!" });
             }
         }
 
